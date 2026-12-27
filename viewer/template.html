@@ -4,18 +4,20 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f3ef;color:#272922;font:15px/1.5 "Microsoft YaHei",system-ui,sans-serif}header{padding:28px max(24px,4vw) 20px;border-bottom:1px solid #deded4;background:#faf9f6}h1{font-size:36px;letter-spacing:-2px;margin:0;font-family:Georgia,serif}h1 span{font-style:italic;color:#667662}p{margin:6px 0}small{color:#64695e}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px max(24px,4vw);background:#faf9f6;position:sticky;top:0;z-index:2;border-bottom:1px solid #deded4}input,select,button{border:1px solid #d4d6cd;border-radius:8px;background:white;color:#252822;padding:9px 12px;font:inherit}input{min-width:220px;flex:1}button{cursor:pointer}button.primary{background:#435c45;color:white;border-color:#435c45}.grid{padding:24px max(24px,4vw);display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:18px}.card{background:#fff;border-radius:11px;overflow:hidden;border:1px solid #e3e3db;min-width:0}.card img{width:100%;height:220px;object-fit:contain;background:#ecebe6;display:block}.info{padding:12px}.name{font-weight:650;font-size:14px;min-height:42px}.tags{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.tag{font-size:11px;background:#eaece5;border-radius:4px;padding:3px 6px;color:#485748}.row{display:flex;align-items:center;gap:8px;justify-content:space-between}.row select{font-size:12px;max-width:110px}.score{color:#667662;font-size:12px}.empty{padding:40px;color:#666}.notice{font-size:12px;color:#76766c}dialog{max-width:95vw;max-height:95vh;border:0;padding:12px;border-radius:12px;background:#f7f6f3}dialog img{max-width:85vw;max-height:78vh;object-fit:contain}dialog button{display:block;margin:8px auto 0}@media(max-width:550px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.card img{height:160px}.name{font-size:12px}.bar{position:static}}
 </style></head><body>
 <header><h1>Outfit<span>Lab</span></h1><p>GARMENT STYLE ARCHIVE · 服装风格素材集</p><small id="intro"></small></header>
-<section class="bar"><input id="q" placeholder="搜索单品 / 标签 / 风格"><select id="tag"><option value="">全部标签</option></select><select id="style"><option value="">全部风格</option></select><select id="review"><option value="">全部状态</option><option value="pending">未审核</option><option value="selected">入选</option><option value="excluded">排除</option></select><button id="download" class="primary">下载筛选记录</button><span id="count"></span></section>
-<main id="grid" class="grid"></main><dialog id="preview"><img id="big" alt="服装图"><button id="close">关闭</button></dialog>
+<section class="bar"><input id="q" placeholder="搜索单品 / 标签 / 风格"><select id="tag"><option value="">全部标签</option></select><select id="style"><option value="">全部风格</option></select><select id="review"><option value="">全部状态</option><option value="pending">未审核</option><option value="selected">入选</option><option value="excluded">排除</option></select><button id="download" class="primary">下载筛选记录</button><a id="repoDownload" href="https://github.com/SPYQWER1/OutfitLab/archive/refs/heads/main.zip" style="text-decoration:none;color:#435c45;font-weight:600" download>下载全部</a><span id="count"></span></section>
+<main id="grid" class="grid"></main><dialog id="preview"><img id="big" alt="服装图"><a id="saveImage" style="display:block;text-align:center;margin-top:8px;color:#435c45" download>下载服装图</a><button id="close">关闭</button></dialog>
 <script>
 const catalog=/*CATALOG*/[];
 const localMode=/*LOCAL*/false;
+const published=catalog.some(r=>r.id.startsWith('outfit-'));
 const el=id=>document.getElementById(id);
 const storeKey="outfitlab-review-v1";
 let reviews={};try{reviews=JSON.parse(localStorage.getItem(storeKey)||"{}")}catch(e){}
 function make(tag,text,className){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(className)x.className=className;return x}
 function options(id,values){for(const value of [...new Set(values)].sort()){const x=make('option',value);x.value=value;el(id).append(x)}}
 options('tag',catalog.flatMap(r=>r.tags));options('style',catalog.flatMap(r=>r.styles));
-el('intro').textContent=localMode?'本地候选素材 · 依据现有服装说明自动初筛 · 入选不等于具有公开授权':'公开演示 · 原创服装示意图与示例标签';
+el('intro').textContent=localMode?'本地候选素材 · 依据现有服装说明自动初筛 · 入选不等于具有公开授权':published?'公开素材库 · 服装剪裁与风格分类 · '+catalog.length+' 套':'公开演示 · 原创服装示意图与示例标签';
+el('repoDownload').hidden=localMode||!published;
 el('review').hidden=!localMode;el('download').hidden=!localMode;
 function state(r){return reviews[r.id+':'+(r.sha256||'demo')]||'pending'}
 function update(){
@@ -24,7 +26,7 @@ function update(){
  el('count').textContent=list.length+' / '+catalog.length+' 套'+(localMode?' · 入选 '+catalog.filter(r=>state(r)==='selected').length:'');
  const grid=el('grid');grid.replaceChildren();
  for(const r of list){
-  const card=make('article',undefined,'card'), img=make('img');img.src=r.image;img.alt=r.title;img.loading='lazy';img.onclick=()=>{el('big').src=r.image;el('preview').showModal()};card.append(img);
+  const card=make('article',undefined,'card'), img=make('img');img.src=r.image;img.alt=r.title;img.loading='lazy';img.onclick=()=>{el('big').src=r.image;el('saveImage').href=r.image;el('saveImage').download=r.id+(r.image.endsWith('.webp')?'.webp':'');el('preview').showModal()};card.append(img);
   const info=make('div',undefined,'info');info.append(make('div',r.title,'name'));const tags=make('div',undefined,'tags');for(const t of [...r.styles,...r.tags])tags.append(make('span',t,'tag'));info.append(tags);
   const row=make('div',undefined,'row');row.append(make('span','剪裁标签分 '+r.score,'score'));
   if(localMode){const s=make('select');for(const [v,t] of [['pending','未审核'],['selected','入选'],['excluded','排除']]){let o=make('option',t);o.value=v;s.append(o)}s.value=state(r);s.onchange=()=>{reviews[r.id+':'+r.sha256]=s.value;try{localStorage.setItem(storeKey,JSON.stringify(reviews))}catch(e){};update()};row.append(s);info.append(row,make('div','公开权限：未确认','notice'))}else info.append(row);

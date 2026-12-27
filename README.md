@@ -4,7 +4,9 @@
 
 ## 快速使用
 
-浏览公开演示：[docs/index.html](docs/index.html)。在本机打开 HTML 即可（演示为原创矢量服装图，不是真实素材库）。
+**在线素材库：[OutfitLab Gallery](https://spyqwer1.github.io/OutfitLab/)** · [下载全部（仓库 ZIP）](https://github.com/SPYQWER1/OutfitLab/archive/refs/heads/main.zip)
+
+首批公开数据集收录 741 套服装图片，支持按款式、单品及剪裁标签检索。图片以保留原始分辨率的高品质 WebP 发布，原始文件保持不变。数据路径为 [docs/dataset](docs/dataset)，目录中包含图像及 JSONL 元数据；[原始原创示意图演示](docs/demo.html) 仍单独保留。
 
 Python 3.10+，初筛无需安装依赖。X 工作台的 SQLite 目录表及代表图可通过下面的命令读取：
 
@@ -26,4 +28,4 @@ Python 3.10+，初筛无需安装依赖。X 工作台的 SQLite 目录表及代�
 
   导出会验证文件哈希并去除嵌入图片的原始元数据，仅生成重新编码后的 PNG、许可、署名与风格标签。导出包仍需要最后人工审核，不会自动上传。
 
-代码采用 MIT License。docs/demo 的原创示意图采用 CC0-1.0。外部数据的授权独立于本项目代码的许可证。
+代码采用 MIT License。docs/demo 的原创示意图采用 CC0-1.0。公开服装素材由提供方确认有权再分发；尚未指定独立的开放数据许可证，勿将代码 MIT 或示意图 CC0 自动套用于服装数据。详见 [数据说明](docs/dataset/DATASET.md)。
