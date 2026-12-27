@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OutfitLab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ef;color:#272922;font:15px/1.5 "Microsoft YaHei",system-ui,sans-serif}header{padding:28px max(24px,4vw) 20px;border-bottom:1px solid #deded4;background:#faf9f6}h1{font-size:36px;letter-spacing:-2px;margin:0;font-family:Georgia,serif}h1 span{font-style:italic;color:#667662}p{margin:6px 0}small{color:#64695e}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px max(24px,4vw);background:#faf9f6;position:sticky;top:0;z-index:2;border-bottom:1px solid #deded4}input,select,button{border:1px solid #d4d6cd;border-radius:8px;background:white;color:#252822;padding:9px 12px;font:inherit}input{min-width:220px;flex:1}button{cursor:pointer}button.primary{background:#435c45;color:white;border-color:#435c45}.grid{padding:24px max(24px,4vw);display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:18px}.card{background:#fff;border-radius:11px;overflow:hidden;border:1px solid #e3e3db;min-width:0}.card img{width:100%;height:220px;object-fit:contain;background:#ecebe6;display:block}.info{padding:12px}.name{font-weight:650;font-size:14px;min-height:42px}.tags{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.tag{font-size:11px;background:#eaece5;border-radius:4px;padding:3px 6px;color:#485748}.row{display:flex;align-items:center;gap:8px;justify-content:space-between}.row select{font-size:12px;max-width:110px}.score{color:#667662;font-size:12px}.empty{padding:40px;color:#666}.notice{font-size:12px;color:#76766c}dialog{max-width:95vw;max-height:95vh;border:0;padding:12px;border-radius:12px;background:#f7f6f3}dialog img{max-width:85vw;max-height:78vh;object-fit:contain}dialog button{display:block;margin:8px auto 0}@media(max-width:550px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.card img{height:160px}.name{font-size:12px}.bar{position:static}}
+</style></head><body>
+<header><h1>Outfit<span>Lab</span></h1><p>GARMENT STYLE ARCHIVE · 服装风格素材集</p><small id="intro"></small></header>
+<section class="bar"><input id="q" placeholder="搜索单品 / 标签 / 风格"><select id="tag"><option value="">全部标签</option></select><select id="style"><option value="">全部风格</option></select><select id="review"><option value="">全部状态</option><option value="pending">未审核</option><option value="selected">入选</option><option value="excluded">排除</option></select><button id="download" class="primary">下载筛选记录</button><span id="count"></span></section>
+<main id="grid" class="grid"></main><dialog id="preview"><img id="big" alt="服装图"><button id="close">关闭</button></dialog>
+<script>
+const catalog=/*CATALOG*/[];
+const localMode=/*LOCAL*/false;
+const el=id=>document.getElementById(id);
+const storeKey="outfitlab-review-v1";
+let reviews={};try{reviews=JSON.parse(localStorage.getItem(storeKey)||"{}")}catch(e){}
+function make(tag,text,className){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(className)x.className=className;return x}
+function options(id,values){for(const value of [...new Set(values)].sort()){const x=make('option',value);x.value=value;el(id).append(x)}}
+options('tag',catalog.flatMap(r=>r.tags));options('style',catalog.flatMap(r=>r.styles));
+el('intro').textContent=localMode?'本地候选素材 · 依据现有服装说明自动初筛 · 入选不等于具有公开授权':'公开演示 · 原创服装示意图与示例标签';
+el('review').hidden=!localMode;el('download').hidden=!localMode;
+function state(r){return reviews[r.id+':'+(r.sha256||'demo')]||'pending'}
+function update(){
+ const q=el('q').value.trim().toLowerCase(), tag=el('tag').value, style=el('style').value, rev=el('review').value;
+ const list=catalog.filter(r=>(!q||[r.title,r.description,...r.tags,...r.styles].join(' ').toLowerCase().includes(q))&&(!tag||r.tags.includes(tag))&&(!style||r.styles.includes(style))&&(!rev||state(r)===rev));
+ el('count').textContent=list.length+' / '+catalog.length+' 套'+(localMode?' · 入选 '+catalog.filter(r=>state(r)==='selected').length:'');
+ const grid=el('grid');grid.replaceChildren();
+ for(const r of list){
+  const card=make('article',undefined,'card'), img=make('img');img.src=r.image;img.alt=r.title;img.loading='lazy';img.onclick=()=>{el('big').src=r.image;el('preview').showModal()};card.append(img);
+  const info=make('div',undefined,'info');info.append(make('div',r.title,'name'));const tags=make('div',undefined,'tags');for(const t of [...r.styles,...r.tags])tags.append(make('span',t,'tag'));info.append(tags);
+  const row=make('div',undefined,'row');row.append(make('span','剪裁标签分 '+r.score,'score'));
+  if(localMode){const s=make('select');for(const [v,t] of [['pending','未审核'],['selected','入选'],['excluded','排除']]){let o=make('option',t);o.value=v;s.append(o)}s.value=state(r);s.onchange=()=>{reviews[r.id+':'+r.sha256]=s.value;try{localStorage.setItem(storeKey,JSON.stringify(reviews))}catch(e){};update()};row.append(s);info.append(row,make('div','公开权限：未确认','notice'))}else info.append(row);
+  card.append(info);grid.append(card);
+ }
+ if(!list.length)grid.append(make('div','没有符合条件的素材','empty'));
+}
+for(const id of ['q','tag','style','review'])el(id).addEventListener(id==='q'?'input':'change',update);
+el('close').onclick=()=>el('preview').close();
+el('download').onclick=()=>{const rows=catalog.map(r=>({id:r.id,sha256:r.sha256,selection:state(r)}));const a=make('a');const url=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.href=url;a.download='outfitlab-selection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+update();
+</script></body></html>
